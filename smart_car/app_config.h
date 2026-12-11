@@ -1,0 +1,103 @@
+#pragma once
+
+#include <Arduino.h>
+#include <stdint.h>
+
+// ============================================================================
+// 全局硬件引脚与控制参数配置（不含单车差异参数，单车参数见 car_configs.h）
+// ============================================================================
+
+// 电机 PWM 参数（基础循迹速度 basePwm 与急转弯转速 sharpOuterPwm 已按车号移至 car_configs.h）
+constexpr int MOTOR_MIN_PWM = 40;
+constexpr int MOTOR_MAX_PWM = 255;
+constexpr int LEFT_PWM_TRIM = 0;
+constexpr int RIGHT_PWM_TRIM = 0;
+constexpr int STRAIGHT_TEST_PWM = 80;
+
+constexpr int DRIVE_MAX_PWM = MOTOR_MAX_PWM -
+    (LEFT_PWM_TRIM > RIGHT_PWM_TRIM ? LEFT_PWM_TRIM : RIGHT_PWM_TRIM);
+
+static_assert(LEFT_PWM_TRIM >= 0 && RIGHT_PWM_TRIM >= 0 && DRIVE_MAX_PWM >= MOTOR_MIN_PWM,
+              "PWM compensation must leave a valid common drive range");
+
+// 舵机1水平引脚（舵机2引脚由 car_configs.h 按板型自动加载）
+constexpr uint8_t PIN_SERVO1 = 4;
+constexpr unsigned long SERVO_ROTATE_WAIT_MS = 500; // 舵机1水平转向到位等待 (ms)
+constexpr unsigned long SERVO_PITCH_WAIT_MS  = 500; // 舵机2俯仰升降到位等待 (ms)
+
+// 第4个暂停点后保持平放开关
+constexpr bool KEEP_LEVEL_AFTER_POINT4 = true;
+
+// 五路循迹 DO 数字引脚（从左到右：LL、L、M、R、RR）
+constexpr uint8_t PIN_LINE_LL = 3;
+constexpr uint8_t PIN_LINE_L  = 5;
+constexpr uint8_t PIN_LINE_M  = 6;
+constexpr uint8_t PIN_LINE_R  = 7;
+constexpr uint8_t PIN_LINE_RR = 2;
+
+constexpr bool LINE_ANALOG_INPUT = false;
+constexpr bool LINE_BLACK_IS_HIGH = false;
+constexpr uint16_t LINE_BLACK_THRESHOLD = 0; // 数字模式不用阈值
+
+// 超声波测距模块（HC-SR04）
+constexpr uint8_t PIN_ULTRASONIC_TRIG = A0;
+constexpr uint8_t PIN_ULTRASONIC_ECHO = A1;
+constexpr unsigned long ULTRASONIC_SAMPLE_PERIOD_MS = 100;
+constexpr unsigned long ULTRASONIC_TIMEOUT_US = 5000;
+constexpr float ULTRASONIC_MIN_VALID_CM = 2.0f;
+constexpr float ULTRASONIC_MAX_VALID_CM = 85.0f;
+constexpr float ULTRASONIC_OBSTACLE_CM = 15.0f;
+constexpr float ULTRASONIC_GRIP_MIN_CM = 3.0f;
+constexpr float ULTRASONIC_GRIP_MAX_CM = 12.0f;
+
+// 串口上报与主循环周期
+constexpr unsigned long ADC_REPORT_PERIOD_MS = 100;
+constexpr unsigned long CONTROL_PERIOD_MS = 10;
+
+// 循迹转向控制参数
+constexpr int STEERING_SIGN = +4;
+constexpr float CURVE_REDUCTION_PWM = 15.0f;
+constexpr float POSITION_DEADBAND = 0.1f;
+constexpr float POSITION_KP = 5.0f;
+constexpr float POSITION_KD = 0.0f;
+constexpr float DERIVATIVE_FILTER = 0.25f;
+constexpr float MAX_POSITION_RATE = 80.0f;
+constexpr float MAX_STEERING_PWM = 80.0f;
+constexpr float SHARP_ENTER_POSITION = 1.5f;
+constexpr float SHARP_EXIT_POSITION = 1.5f;
+constexpr unsigned long SHARP_CONFIRM_MS = 50;
+constexpr int SHARP_INNER_PWM = 0;
+
+// 横线停车标记参数
+constexpr uint8_t CROSS_LINE_MIN_BLACK_COUNT = 3;
+constexpr uint8_t CROSS_HIT_WINDOW_FRAMES = 20;
+constexpr uint8_t CROSS_HIT_REQUIRED_FRAMES = 4;
+constexpr uint32_t CROSS_HIT_WINDOW_MASK = (1UL << CROSS_HIT_WINDOW_FRAMES) - 1UL;
+constexpr unsigned long CROSS_LINE_CLEAR_MS = 100;
+constexpr unsigned long CROSS_LINE_COOLDOWN_MS = 1000;
+constexpr unsigned long CROSS_STOP_WAIT_MS = 1500;
+constexpr uint8_t FINAL_PAUSE_POINT = 5;
+constexpr int CROSS_PASS_PWM = 50;
+
+// 第 5 个停车点之后的寻物与放块参数
+constexpr unsigned long SCAN_FOLLOW_MS = 500;
+constexpr unsigned long GRAB_RELEASE_MS = 800;
+constexpr int PLACE_TURN_PWM = 200;
+constexpr unsigned long PLACE_TURN_MS = 700;
+constexpr unsigned long PLACE_FORWARD_MS = SCAN_FOLLOW_MS;
+
+// 暂停点演示夹取时序
+constexpr unsigned long PAUSE_GRIP_CLOSE_MS = 800;
+constexpr unsigned long PAUSE_GRIP_HOLD_MS = 600;
+
+// 丢线 / 摆头 / 后退搜索参数
+constexpr unsigned long LOST_CONFIRM_MS = 200;
+constexpr int SEARCH_TURN_PWM = 60;
+constexpr int SEARCH_SWEEP_PWM = 80;
+constexpr unsigned long SEARCH_SWEEP_MS = 300;
+constexpr unsigned long SEARCH_CONFIRM_MS = 50;
+constexpr unsigned long SEARCH_SLOWDOWN_MS = 5000;
+constexpr int SEARCH_SLOW_PWM = 60;
+constexpr unsigned long SEARCH_SCAN_PHASE_MS = 1200;
+constexpr int SEARCH_BACK_PWM = 100;
+constexpr unsigned long SEARCH_BACK_MS = 150;
