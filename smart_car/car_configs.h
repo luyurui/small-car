@@ -41,7 +41,7 @@
 #define CAR_CFG_A19  CAR_CFG_DEFAULT
 #define CAR_CFG_A20  CAR_CFG_DEFAULT
 #define CAR_CFG_A21  CAR_DEF( 80, 40, 120,   70, 0,   0.0f, 100.0f,   1,   65, 80 )
-#define CAR_CFG_A22  CAR_CFG_DEFAULT
+#define CAR_CFG_A22  CAR_DEF( 90, 50, 130,   150, 90,   180.0f, 90.0f,   1,   65, 80 )
 #define CAR_CFG_A23  CAR_CFG_DEFAULT
 #define CAR_CFG_A24  CAR_CFG_DEFAULT
 #define CAR_CFG_A25  CAR_DEF( 90, 50, 130,   150, 80,   0.0f, 100.0f,   1,   65, 80 )
@@ -66,7 +66,7 @@
 #define CAR_CFG_B12  CAR_DEF( 80, 40, 110,   150, 100,   150.0f, 180.0f,   1,   65, 80 )
 #define CAR_CFG_B13  CAR_DEF( 80, 50, 120,   150, 90,   70.0f, 120.0f,   1,   65, 80 )
 #define CAR_CFG_B14  CAR_CFG_DEFAULT
-#define CAR_CFG_B15  CAR_CFG_DEFAULT
+#define CAR_CFG_B15  CAR_DEF( 90, 50, 120,   100, 40,   60.0f, 130.0f,   1,   65, 80 )
 #define CAR_CFG_B16  CAR_DEF( 90, 60, 120,   60, 5,   60.0f, 100.0f,   2, 65, 80 )
 #define CAR_CFG_B17  CAR_DEF( 140, 100, 170,   150, 80,   60.0f, 100.0f,   1,   65, 80 )
 #define CAR_CFG_B18  CAR_DEF( 140, 60, 180,   130, 150,   70.0f, 100.0f,   1,   65, 80 )
@@ -98,7 +98,7 @@
 #define CAR_CFG_C12  CAR_CFG_DEFAULT
 #define CAR_CFG_C13  CAR_CFG_DEFAULT
 #define CAR_CFG_C14  CAR_CFG_DEFAULT
-#define CAR_CFG_C15  CAR_DEF( 85, 120, 50,   30, 65,   0.0f, 60.0f,   1, 65, 80 )
+#define CAR_CFG_C15  CAR_DEF( 80, 40, 120,   120, 60,   0.0f, 100.0f,   1,   65, 80 )
 #define CAR_CFG_C16  CAR_CFG_DEFAULT
 #define CAR_CFG_C17  CAR_CFG_DEFAULT
 #define CAR_CFG_C18  CAR_CFG_DEFAULT
@@ -113,7 +113,7 @@
 #define CAR_CFG_C27  CAR_CFG_DEFAULT
 #define CAR_CFG_C28  CAR_CFG_DEFAULT
 #define CAR_CFG_C29  CAR_CFG_DEFAULT
-#define CAR_CFG_C30  CAR_CFG_DEFAULT
+#define CAR_CFG_C30  CAR_DEF( 140, 60, 180,   130, 150,   0.0f, 120.0f,   1,   65, 80 )
 
 // ======================== D 组 (d1 ~ d30) ========================
 #define CAR_CFG_D1   CAR_DEF( 80, 50, 120,   90, 120,   80.0f, 110.0f,   2,   65, 80 )
@@ -177,7 +177,7 @@
 #define CAR_CFG_E27  CAR_CFG_DEFAULT
 #define CAR_CFG_E28  CAR_CFG_DEFAULT
 #define CAR_CFG_E29  CAR_CFG_DEFAULT
-#define CAR_CFG_E30  CAR_DEF( 100, 130, 80,   30, 60,   75.0f, 110.0f,   1, 65, 80 )
+#define CAR_CFG_E30  CAR_DEF( 100, 70, 150,   120, 70,   75.0f, 110.0f,   1,   65, 80 )
 
 
 // CAR_ID 解析、大小写/前导零兼容与编译期校验（内部实现）
