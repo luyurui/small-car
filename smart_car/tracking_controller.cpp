@@ -17,7 +17,7 @@ LineMaskInfo analyzeMask(uint8_t mask)
   LineMaskInfo info = {0, -1};
   int8_t lowest = -1;
   int8_t highest = -1;
-  for (uint8_t i = 0; i < LINE_SENSOR5_COUNT; ++i)
+  for (uint8_t i = 0; i < LINE_SENSOR4_COUNT; ++i)
   {
     if (((mask >> i) & 1U) == 0)
       continue;
@@ -55,14 +55,15 @@ float limitFloat(float value, float low, float high)
   return value < low ? low : (value > high ? high : value);
 }
 
-bool isOrdinaryLine(const LineSensor5Data &line)
+bool isOrdinaryLine(const LineSensor4Data &line)
 {
   uint8_t mask = line.digitalMask;
-  if (!line.lineDetected || line.signalSum == 0 || mask == 0 || mask > 0x1F)
+  if (!line.lineDetected || line.signalSum == 0 || mask == 0 || mask > LINE_SENSOR4_ALL_BLACK)
     return false;
   while ((mask & 1U) == 0)
     mask >>= 1;
-  return mask == 1 || mask == 3 || mask == 7;
+  // 四路下仅单路或相邻双路为普通线（0001/0010/0100/1000/0110/0011/1100），与 isCrossLine 严格互斥
+  return mask == 1 || mask == 3;
 }
 } // namespace
 
@@ -83,7 +84,7 @@ const __FlashStringHelper *trackingStateName(TrackingState state)
 
 TrackingController::TrackingController(MotorDrive &motors,
                                        DualServoController &servos,
-                                       LineSensor5 &lineSensor,
+                                       LineSensor4 &lineSensor,
                                        UltrasonicSensor &ultrasonic,
                                        int basePwm,
                                        int sharpOuterPwm)
@@ -296,7 +297,7 @@ void TrackingController::handleDebugControlCommand(char command, uint32_t now, u
     Serial.println(F("CONTROL following on, count=0"));
 }
 
-void TrackingController::update(const LineSensor5Data &line, uint32_t now)
+void TrackingController::update(const LineSensor4Data &line, uint32_t now)
 {
   const bool crossDetected = isCrossLine(line.digitalMask);
   const bool ordinary = isOrdinaryLine(line);
@@ -330,7 +331,7 @@ void TrackingController::update(const LineSensor5Data &line, uint32_t now)
   }
 }
 
-void TrackingController::stepFollowing(const LineSensor5Data &line,
+void TrackingController::stepFollowing(const LineSensor4Data &line,
                                        bool crossDetected,
                                        bool ordinary,
                                        uint32_t now)
@@ -384,7 +385,7 @@ void TrackingController::stepFollowing(const LineSensor5Data &line,
   }
 
   if (ordinary && !crossDetected)
-    search_.lastKnownPosition = line.position;
+    search_.lastKnownPosition = line.position * STEERING_SIGN;
 
   if (cross_.armed)
   {
@@ -443,7 +444,11 @@ void TrackingController::stepFollowing(const LineSensor5Data &line,
 
   if (now - lastLineSeenAt_ >= LOST_CONFIRM_MS)
     enterSearch(now);
+  else if (fabsf(line.position) > POSITION_DEADBAND)
+    // 偏离后进入内外探头大间距盲区：延续上次记忆方向转向滑过盲区
+    followLine(line.position, now, basePwm_);
   else
+    // 居中突发全白：停车等待确认，超时再进入 Search
     motors_.stop();
 }
 
@@ -601,7 +606,7 @@ void TrackingController::stepWaitClaw(uint32_t now)
   }
 }
 
-void TrackingController::stepScanFollow(const LineSensor5Data &line, uint32_t now)
+void TrackingController::stepScanFollow(const LineSensor4Data &line, uint32_t now)
 {
   evaluateUltrasonicGripAssist(ultrasonic_.data());
   if (now - grab_.moveStartedAt < SCAN_FOLLOW_MS && line.lineDetected)
@@ -637,7 +642,7 @@ void TrackingController::stepPlaceTurn(uint32_t now)
   stateStartedAt_ = now;
 }
 
-void TrackingController::stepSearch(const LineSensor5Data &line, bool ordinary, uint32_t now)
+void TrackingController::stepSearch(const LineSensor4Data &line, bool ordinary, uint32_t now)
 {
   if (ordinary)
   {
@@ -671,9 +676,10 @@ void TrackingController::stepSearch(const LineSensor5Data &line, bool ordinary, 
   {
     if (line.lineDetected && line.signalSum > 0)
     {
+      const float signedPosition = line.position * STEERING_SIGN;
       int dir;
-      if (fabsf(line.position) > POSITION_DEADBAND)
-        dir = (line.position < 0.0f) ? -1 : +1;
+      if (fabsf(signedPosition) > POSITION_DEADBAND)
+        dir = (signedPosition < 0.0f) ? -1 : +1;
       else
         dir = search_.direction;
 

@@ -28,15 +28,14 @@ constexpr unsigned long SERVO_PITCH_WAIT_MS  = 500; // 舵机2俯仰升降到位
 // 第4个暂停点后保持平放开关
 constexpr bool KEEP_LEVEL_AFTER_POINT4 = true;
 
-// 五路循迹 DO 数字引脚（从左到右：LL、L、M、R、RR）
-constexpr uint8_t PIN_LINE_LL = 3;
-constexpr uint8_t PIN_LINE_L  = 5;
-constexpr uint8_t PIN_LINE_M  = 6;
-constexpr uint8_t PIN_LINE_R  = 7;
-constexpr uint8_t PIN_LINE_RR = 2;
+// 四路循迹 DO 数字引脚（车头视角从左到右：外左 L2、内左 L1、内右 R1、外右 R2；省去原中间 D6）
+constexpr uint8_t PIN_LINE_L2 = 3;
+constexpr uint8_t PIN_LINE_L1 = 5;
+constexpr uint8_t PIN_LINE_R1 = 7;
+constexpr uint8_t PIN_LINE_R2 = 2;
 
 constexpr bool LINE_ANALOG_INPUT = false;
-constexpr bool LINE_BLACK_IS_HIGH = false;
+constexpr bool LINE_BLACK_IS_HIGH = true; // 黑板四路默认高电平判黑，烧录后用模式 3 实测核对
 constexpr uint16_t LINE_BLACK_THRESHOLD = 0; // 数字模式不用阈值
 
 // 超声波测距模块（HC-SR04）
@@ -54,17 +53,17 @@ constexpr float ULTRASONIC_GRIP_MAX_CM = 12.0f;
 constexpr unsigned long ADC_REPORT_PERIOD_MS = 100;
 constexpr unsigned long CONTROL_PERIOD_MS = 10;
 
-// 循迹转向控制参数
-constexpr int STEERING_SIGN = +4;
-constexpr float CURVE_REDUCTION_PWM = 15.0f;
+// 循迹转向控制参数（配合四路非均匀权重 {-2.0, -0.5, +0.5, +2.0}）
+constexpr int STEERING_SIGN = +1; // 纯方向符号（+1 或 -1），比例增益由 POSITION_KP 控制
+constexpr float CURVE_REDUCTION_PWM = 10.0f;
 constexpr float POSITION_DEADBAND = 0.1f;
-constexpr float POSITION_KP = 5.0f;
+constexpr float POSITION_KP = 30.0f;
 constexpr float POSITION_KD = 0.0f;
 constexpr float DERIVATIVE_FILTER = 0.25f;
 constexpr float MAX_POSITION_RATE = 80.0f;
 constexpr float MAX_STEERING_PWM = 80.0f;
-constexpr float SHARP_ENTER_POSITION = 1.5f;
-constexpr float SHARP_EXIT_POSITION = 1.5f;
+constexpr float SHARP_ENTER_POSITION = 1.5f; // 仅外侧单黑(±2.0)触发急转，内侧单黑(±0.5)/同侧双黑(±1.25)平滑差速
+constexpr float SHARP_EXIT_POSITION = 1.0f;  // 急转退出回差，防止阈值附近抖动
 constexpr unsigned long SHARP_CONFIRM_MS = 50;
 constexpr int SHARP_INNER_PWM = 0;
 

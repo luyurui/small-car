@@ -2,7 +2,7 @@
 
 #include <Arduino.h>
 #include "dual_servo.h"
-#include "line_sensor5.h"
+#include "line_sensor4.h"
 #include "motor_drive.h"
 #include "ultrasonic.h"
 
@@ -24,12 +24,12 @@ class TrackingController
 public:
   TrackingController(MotorDrive &motors,
                      DualServoController &servos,
-                     LineSensor5 &lineSensor,
+                     LineSensor4 &lineSensor,
                      UltrasonicSensor &ultrasonic,
                      int basePwm,
                      int sharpOuterPwm);
 
-  void update(const LineSensor5Data &line, uint32_t now);
+  void update(const LineSensor4Data &line, uint32_t now);
   void handleDebugControlCommand(char command, uint32_t now, uint8_t debugMode);
 
   TrackingState state() const { return state_; }
@@ -152,13 +152,13 @@ private:
   };
 
   // 各状态处理函数
-  void stepFollowing(const LineSensor5Data &line, bool crossDetected, bool ordinary, uint32_t now);
+  void stepFollowing(const LineSensor4Data &line, bool crossDetected, bool ordinary, uint32_t now);
   void stepCrossStop(uint32_t now);
   void runPausePointSequence(uint32_t elapsed, bool skipPitchUpAfterPoint4);
   void stepWaitClaw(uint32_t now);
-  void stepScanFollow(const LineSensor5Data &line, uint32_t now);
+  void stepScanFollow(const LineSensor4Data &line, uint32_t now);
   void stepPlaceTurn(uint32_t now);
-  void stepSearch(const LineSensor5Data &line, bool ordinary, uint32_t now);
+  void stepSearch(const LineSensor4Data &line, bool ordinary, uint32_t now);
 
   // 运动与状态转换辅助
   void followLine(float position, uint32_t now, int basePwm);
@@ -174,7 +174,7 @@ private:
 
   MotorDrive &motors_;
   DualServoController &servos_;
-  LineSensor5 &lineSensor_;
+  LineSensor4 &lineSensor_;
   UltrasonicSensor &ultrasonic_;
   int basePwm_;
   int sharpOuterPwm_;
