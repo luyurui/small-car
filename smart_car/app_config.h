@@ -11,7 +11,7 @@
 constexpr int MOTOR_MIN_PWM = 40;
 constexpr int MOTOR_MAX_PWM = 255;
 constexpr int LEFT_PWM_TRIM = 0;
-constexpr int RIGHT_PWM_TRIM = 0;
+constexpr int RIGHT_PWM_TRIM = 20;
 constexpr int STRAIGHT_TEST_PWM = 80;
 
 constexpr int DRIVE_MAX_PWM = MOTOR_MAX_PWM -
