@@ -40,6 +40,11 @@ void LineSensor4::begin()
     pinMode(config_.pins[i], INPUT);
 }
 
+void LineSensor4::setLastPosition(float position)
+{
+  lastPosition_ = position;
+}
+
 LineSensor4Data LineSensor4::read()
 {
   LineSensor4Data data = {};

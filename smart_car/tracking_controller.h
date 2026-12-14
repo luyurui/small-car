@@ -1,6 +1,7 @@
 #pragma once
 
 #include <Arduino.h>
+#include "app_config.h"
 #include "dual_servo.h"
 #include "line_sensor4.h"
 #include "motor_drive.h"
@@ -58,22 +59,46 @@ private:
   struct CrossLineState
   {
     uint32_t hitHistory = 0;
+    uint8_t recentMasks[CROSS_MERGE_WINDOW_FRAMES] = {};
+    uint8_t recentMaskIndex = 0;
     bool armed = false;
     bool hasConfirmed = false;
     uint32_t cooldownFollowMs = 0;
     uint32_t lastFollowTickAt = 0;
     bool clearPending = false;
     uint32_t clearStartedAt = 0;
+    bool exitGuardActive = false;
+    uint32_t exitGuardUntil = 0;
+
+    void clearDetectionHistory()
+    {
+      hitHistory = 0;
+      for (uint8_t i = 0; i < CROSS_MERGE_WINDOW_FRAMES; ++i)
+        recentMasks[i] = 0;
+      recentMaskIndex = 0;
+    }
+
+    uint8_t pushAndMergeMask(uint8_t mask)
+    {
+      recentMasks[recentMaskIndex] = mask;
+      recentMaskIndex = static_cast<uint8_t>((recentMaskIndex + 1U) % CROSS_MERGE_WINDOW_FRAMES);
+      uint8_t merged = 0;
+      for (uint8_t i = 0; i < CROSS_MERGE_WINDOW_FRAMES; ++i)
+        merged |= recentMasks[i];
+      return merged;
+    }
 
     void reset()
     {
-      hitHistory = 0;
+      clearDetectionHistory();
       armed = false;
       hasConfirmed = false;
       cooldownFollowMs = 0;
       lastFollowTickAt = 0;
       clearPending = false;
       clearStartedAt = 0;
+      exitGuardActive = false;
+      exitGuardUntil = 0;
     }
   };
 
@@ -108,6 +133,7 @@ private:
     uint32_t phaseStartedAt = 0;
     uint8_t backCount = 0;
     bool backedUpDuringSearch = false;
+    uint32_t backedUpAt = 0;
 
     void reset()
     {
@@ -120,6 +146,7 @@ private:
       phaseStartedAt = 0;
       backCount = 0;
       backedUpDuringSearch = false;
+      backedUpAt = 0;
     }
   };
 
@@ -162,6 +189,7 @@ private:
 
   // 运动与状态转换辅助
   void followLine(float position, uint32_t now, int basePwm);
+  void driveSharpTurn(int direction);
   void driveThroughCross();
   void enterSearch(uint32_t now);
   void startScanFollow(uint32_t now);

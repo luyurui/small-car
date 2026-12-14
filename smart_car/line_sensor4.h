@@ -31,6 +31,7 @@ public:
   explicit LineSensor4(const LineSensor4Config &config);
   void begin();
   LineSensor4Data read();
+  void setLastPosition(float position);
   // 模拟模式：传入从左到右的四路白底/黑线 ADC 值。
   // 判黑仍使用 blackThreshold；标定端点影响归一化强度和加权位置。
   bool setCalibration(const int white[LINE_SENSOR4_COUNT],

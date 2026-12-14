@@ -13,7 +13,7 @@ struct CarProfile
   int s2Down;
   float clawGripAngle;
   float clawOpenAngle;
-  uint8_t boardType; // 1 = 1号板(8,9,10,11 + A4), 2 = 2号板(11,10,9,8 + 13)
+  uint8_t boardType; // 1 = 1号板(6,9,10,11 + A4), 2 = 2号板(11,10,9,6 + 13)
   int basePwm;       // 基础循迹速度 PWM（默认 65）
   int sharpOuterPwm; // 急转弯外轮转速 PWM（默认 80）
   uint8_t pinLIn1;
@@ -29,9 +29,9 @@ constexpr CarProfile _makeCarProfile(int s1c, int s1r, int s1l, int s2u, int s2d
 {
   return (board == 1)
              ? CarProfile{s1c, s1r, s1l, s2u, s2d, grip, open, board,
-                          basePwm, sharpOuterPwm, 8, 9, 10, 11, A4}
+                          basePwm, sharpOuterPwm, 6, 9, 10, 11, A4}
              : CarProfile{s1c, s1r, s1l, s2u, s2d, grip, open, board,
-                          basePwm, sharpOuterPwm, 11, 10, 9, 8, 13};
+                          basePwm, sharpOuterPwm, 11, 10, 9, 6, 13};
 }
 
 #define CAR_DEF(s1c, s1r, s1l, s2u, s2d, grip, open, board, basePwm, sharpOuterPwm) \
@@ -863,4 +863,4 @@ constexpr CarProfile ACTIVE_CAR = _CAR_CAT(CAR_CFG_, _CAR_CANONICAL_ID);
 #pragma pop_macro("B1")
 
 static_assert(ACTIVE_CAR.boardType == 1 || ACTIVE_CAR.boardType == 2,
-              "板型编号无效！CAR_DEF 第 8 个参数只能填 1（1号板: 8,9,10,11 + A4）或 2（2号板: 11,10,9,8 + 13）");
+              "板型编号无效！CAR_DEF 第 8 个参数只能填 1（1号板: 6,9,10,11 + A4）或 2（2号板: 11,10,9,6 + 13）");

@@ -1,4 +1,4 @@
-#define CAR_ID a22
+#define CAR_ID e25
 #include "car_configs.h"
 #include <Arduino.h>
 #include "app_config.h"

@@ -9,8 +9,8 @@
 //   CAR_DEF(舵机1中, 舵机1右, 舵机1左,  舵机2抬起仰角, 舵机2降下水平角,  夹爪闭合, 夹爪张开,  板型,  基础速度, 急转弯转速)
 //
 // 板型编号（单片机接口一键配置，仅支持 1 或 2，填错会编译报错）：
-//   1 = 1号板：电机 (8, 9, 10, 11)，舵机2 = A4
-//   2 = 2号板：电机 (11, 10, 9, 8)，舵机2 = 13
+//   1 = 1号板：电机 (6, 9, 10, 11)，舵机2 = A4
+//   2 = 2号板：电机 (11, 10, 9, 6)，舵机2 = 13
 //
 // 提示：使用模式 4（夹爪标定）或模式 6（双舵机标定）后，在串口发送 p，
 //       会直接打印本车完整的 #define CAR_CFG_xxx 整行代码，复制到下方替换即可。
@@ -172,7 +172,7 @@
 #define CAR_CFG_E22  CAR_CFG_DEFAULT
 #define CAR_CFG_E23  CAR_DEF( 30, 0, 60,   155, 90,   80.0f, 100.0f,   1,   65, 80 )
 #define CAR_CFG_E24  CAR_CFG_DEFAULT
-#define CAR_CFG_E25  CAR_CFG_DEFAULT
+#define CAR_CFG_E25  CAR_DEF( 30, 0, 60,   155, 90,   80.0f, 100.0f,   1,   55, 80 )
 #define CAR_CFG_E26  CAR_CFG_DEFAULT
 #define CAR_CFG_E27  CAR_CFG_DEFAULT
 #define CAR_CFG_E28  CAR_CFG_DEFAULT

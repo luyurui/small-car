@@ -35,7 +35,7 @@ constexpr uint8_t PIN_LINE_R1 = 7;
 constexpr uint8_t PIN_LINE_R2 = 2;
 
 constexpr bool LINE_ANALOG_INPUT = false;
-constexpr bool LINE_BLACK_IS_HIGH = true; // 黑板四路默认高电平判黑，烧录后用模式 3 实测核对
+constexpr bool LINE_BLACK_IS_HIGH = false; // 实测低电平判黑（见黑=0，白底=1）
 constexpr uint16_t LINE_BLACK_THRESHOLD = 0; // 数字模式不用阈值
 
 // 超声波测距模块（HC-SR04）
@@ -57,23 +57,27 @@ constexpr unsigned long CONTROL_PERIOD_MS = 10;
 constexpr int STEERING_SIGN = +1; // 纯方向符号（+1 或 -1），比例增益由 POSITION_KP 控制
 constexpr float CURVE_REDUCTION_PWM = 10.0f;
 constexpr float POSITION_DEADBAND = 0.1f;
-constexpr float POSITION_KP = 30.0f;
-constexpr float POSITION_KD = 0.0f;
+constexpr float POSITION_KP = 36.0f;
+constexpr float POSITION_KD = 1.5f;
 constexpr float DERIVATIVE_FILTER = 0.25f;
 constexpr float MAX_POSITION_RATE = 80.0f;
 constexpr float MAX_STEERING_PWM = 80.0f;
-constexpr float SHARP_ENTER_POSITION = 1.5f; // 仅外侧单黑(±2.0)触发急转，内侧单黑(±0.5)/同侧双黑(±1.25)平滑差速
-constexpr float SHARP_EXIT_POSITION = 1.0f;  // 急转退出回差，防止阈值附近抖动
-constexpr unsigned long SHARP_CONFIRM_MS = 50;
-constexpr int SHARP_INNER_PWM = 0;
+constexpr float FOLLOW_INNER_STOP_PWM = 30.0f; // 弯道计算内轮 PWM 低于此值时直接停转(0)，避免被 MOTOR_MIN_PWM 拉高导致拐不过弯
+constexpr float SHARP_ENTER_POSITION = 1.1f;   // 外侧单黑(±2.0)及同侧双黑(±1.25)均触发急转
+constexpr float SHARP_EXIT_POSITION = 0.6f;    // 回到内侧单黑(±0.5)或居中(0.0)后退出急转
+constexpr unsigned long SHARP_CONFIRM_MS = 10; // 仅做 1 帧消抖，快速响应弯道外侧探头
+constexpr int SHARP_INNER_PWM = -50;           // 电机改接 D6 后四路全硬件 PWM，急转内轮温和反转以缩小转弯半径
 
 // 横线停车标记参数
 constexpr uint8_t CROSS_LINE_MIN_BLACK_COUNT = 3;
 constexpr uint8_t CROSS_HIT_WINDOW_FRAMES = 20;
-constexpr uint8_t CROSS_HIT_REQUIRED_FRAMES = 4;
+constexpr uint8_t CROSS_HIT_REQUIRED_FRAMES = 2;
+constexpr uint8_t CROSS_MERGE_WINDOW_FRAMES = 10; // 100ms 滑动窗口，用于斜切横线时合并左右探头先后压线
 constexpr uint32_t CROSS_HIT_WINDOW_MASK = (1UL << CROSS_HIT_WINDOW_FRAMES) - 1UL;
-constexpr unsigned long CROSS_LINE_CLEAR_MS = 100;
-constexpr unsigned long CROSS_LINE_COOLDOWN_MS = 2500;
+constexpr unsigned long CROSS_LINE_CLEAR_MS = 60;
+constexpr unsigned long CROSS_LINE_COOLDOWN_MS = 1200;
+constexpr unsigned long CROSS_EXIT_IGNORE_OUTER_MS = 250; // 离开停车横线后短时屏蔽外侧 L2/R2，防止压到横线侧翼引发急转甩尾
+constexpr unsigned long BACKUP_CROSS_IGNORE_MS = 800; // 后退搜索恢复循迹后仅在此窗口内忽略旧横线，防止吞掉下一站
 constexpr unsigned long CROSS_STOP_WAIT_MS = 1500;
 constexpr uint8_t FINAL_PAUSE_POINT = 5;
 constexpr int CROSS_PASS_PWM = 50;
@@ -90,13 +94,14 @@ constexpr unsigned long PAUSE_GRIP_CLOSE_MS = 800;
 constexpr unsigned long PAUSE_GRIP_HOLD_MS = 600;
 
 // 丢线 / 摆头 / 后退搜索参数
-constexpr unsigned long LOST_CONFIRM_MS = 200;
-constexpr int SEARCH_TURN_PWM = 60;
-constexpr int SEARCH_SWEEP_PWM = 80;
-constexpr unsigned long SEARCH_SWEEP_MS = 300;
+constexpr unsigned long LOST_CONFIRM_MS = 450;        // 弯道盲区差速急转超时，给足大角度急弯一把拐正的时间
+constexpr unsigned long CENTER_LOST_CONFIRM_MS = 200; // 居中突发全白时的停车确认时长
+constexpr int SEARCH_TURN_PWM = 65;                   // Search 发现外侧线后对称原地差速对准中心 PWM（D6/D9/D10/D11 全硬件 PWM）
+constexpr int SEARCH_SWEEP_PWM = 75;                  // Search 对称原地差速摆头 PWM
+constexpr unsigned long SEARCH_SWEEP_MS = 480;        // 单向摆头周期
 constexpr unsigned long SEARCH_CONFIRM_MS = 50;
 constexpr unsigned long SEARCH_SLOWDOWN_MS = 5000;
 constexpr int SEARCH_SLOW_PWM = 60;
-constexpr unsigned long SEARCH_SCAN_PHASE_MS = 1200;
+constexpr unsigned long SEARCH_SCAN_PHASE_MS = 1400;
 constexpr int SEARCH_BACK_PWM = 100;
 constexpr unsigned long SEARCH_BACK_MS = 150;
