@@ -174,9 +174,18 @@ void TrackingController::followLine(float position, uint32_t now, int basePwm)
   motors_.setDrive(left, right);
 }
 
+void TrackingController::driveBlindMidTurn(int direction)
+{
+  // 内侧探头(L1/R1)滑入盲区时的中档单轮转向(内轮停转不反转)，参考 app_track MID 档避免甩过头
+  if (direction < 0)
+    motors_.setDrive(0, sharpOuterPwm_);
+  else
+    motors_.setDrive(sharpOuterPwm_, 0);
+}
+
 void TrackingController::driveSharpTurn(int direction)
 {
-  // D6/D9/D10/D11 四路全硬件 PWM：外轮前进 sharpOuterPwm_、内轮温和反转 SHARP_INNER_PWM 缩小转弯半径
+  // D6/D9/D10/D11 四路全硬件 PWM：外侧急转采用近原地对称反转(-65/+80)，减小前进过冲
   if (direction < 0)
     motors_.setDrive(SHARP_INNER_PWM, sharpOuterPwm_);
   else
@@ -188,12 +197,13 @@ void TrackingController::driveThroughCross()
   motors_.setDrive(CROSS_PASS_PWM, CROSS_PASS_PWM);
 }
 
-void TrackingController::enterSearch(uint32_t now)
+void TrackingController::enterSearch(uint32_t now, bool fromBlindTurn)
 {
   state_ = TrackingState::Search;
   stateStartedAt_ = now;
   search_.sweepStartedAt = now;
   search_.confirmStartedAt = 0;
+  search_.shortFirstSweep = fromBlindTurn;
   cross_.clearPending = false;
   cross_.clearDetectionHistory();
   cross_.lastFollowTickAt = 0;
@@ -525,18 +535,22 @@ void TrackingController::stepFollowing(const LineSensor4Data &line,
 
   if (now - lastLineSeenAt_ >= lostTimeoutMs)
   {
-    enterSearch(now);
+    enterSearch(now, offCenter);
   }
   else if (offCenter)
   {
-    // 偏离后进入内外探头大间距盲区：按上次偏离方向主动单轮急转把黑线捞回，避免软转超时误入 Search
+    // 盲区分级（参考 app_track）：内侧进盲区用中档单轮(0/+outer)防过冲；外侧丢线用近原地急转(-65/+outer)
     const float signedPos = line.position * STEERING_SIGN;
+    const float magnitude = fabsf(signedPos);
     const int dir = signedPos < 0.0f ? -1 : 1;
     search_.lastTrackingDirection = dir;
     search_.lastKnownPosition = signedPos;
     steering_.ready = false;
     steering_.filteredPositionRate = 0.0f;
-    driveSharpTurn(dir);
+    if (magnitude >= SHARP_ENTER_POSITION)
+      driveSharpTurn(dir);
+    else
+      driveBlindMidTurn(dir);
   }
   else
   {
@@ -768,6 +782,7 @@ void TrackingController::stepSearch(const LineSensor4Data &line, bool ordinary, 
       search_.confirmStartedAt = 0;
       search_.phase = 0;
       search_.backCount = 0;
+      search_.shortFirstSweep = false;
       // 保留 backedUpDuringSearch，并从恢复循迹时刻开始计 BACKUP_CROSS_IGNORE_MS 有效期
       if (search_.backedUpDuringSearch)
         search_.backedUpAt = now;
@@ -803,11 +818,14 @@ void TrackingController::stepSearch(const LineSensor4Data &line, bool ordinary, 
 
     const uint32_t elapsed = now - stateStartedAt_;
     const int pwm = (elapsed > SEARCH_SLOWDOWN_MS) ? SEARCH_SLOW_PWM : SEARCH_SWEEP_PWM;
+    const unsigned long sweepDuration =
+        search_.shortFirstSweep ? SEARCH_FIRST_SWEEP_MS : SEARCH_SWEEP_MS;
 
-    if (now - search_.sweepStartedAt >= SEARCH_SWEEP_MS)
+    if (now - search_.sweepStartedAt >= sweepDuration)
     {
       search_.sweepStartedAt = now;
       search_.direction = -search_.direction;
+      search_.shortFirstSweep = false;
     }
     motors_.setDrive(search_.direction * pwm, -search_.direction * pwm);
 

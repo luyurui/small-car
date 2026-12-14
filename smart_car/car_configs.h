@@ -88,7 +88,7 @@
 #define CAR_CFG_C2   CAR_CFG_DEFAULT
 #define CAR_CFG_C3   CAR_DEF( 90, 50, 120,   140, 80,   0.0f, 110.0f,   1,   65, 80 )
 #define CAR_CFG_C4   CAR_CFG_DEFAULT
-#define CAR_CFG_C5   CAR_DEF( 80, 50, 120,   150, 90,   0.0f, 120.0f,   1,   65, 80 )
+#define CAR_CFG_C5   CAR_DEF( 80, 50, 120,   150, 90,   0.0f, 120.0f,   1,   55, 80 )
 #define CAR_CFG_C6   CAR_CFG_DEFAULT
 #define CAR_CFG_C7   CAR_CFG_DEFAULT
 #define CAR_CFG_C8   CAR_CFG_DEFAULT

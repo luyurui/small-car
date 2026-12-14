@@ -134,6 +134,7 @@ private:
     uint8_t backCount = 0;
     bool backedUpDuringSearch = false;
     uint32_t backedUpAt = 0;
+    bool shortFirstSweep = false;
 
     void reset()
     {
@@ -147,6 +148,7 @@ private:
       backCount = 0;
       backedUpDuringSearch = false;
       backedUpAt = 0;
+      shortFirstSweep = false;
     }
   };
 
@@ -189,9 +191,10 @@ private:
 
   // 运动与状态转换辅助
   void followLine(float position, uint32_t now, int basePwm);
+  void driveBlindMidTurn(int direction);
   void driveSharpTurn(int direction);
   void driveThroughCross();
-  void enterSearch(uint32_t now);
+  void enterSearch(uint32_t now, bool fromBlindTurn = false);
   void startScanFollow(uint32_t now);
   void startFinalGrip(uint32_t now);
   void resetDebugControl(uint32_t now, uint8_t debugMode);
