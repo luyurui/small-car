@@ -1,8 +1,9 @@
 #pragma once
 
 #include <Arduino.h>
+#include "app_config.h"
 #include "dual_servo.h"
-#include "line_sensor5.h"
+#include "line_sensor4.h"
 #include "motor_drive.h"
 #include "ultrasonic.h"
 
@@ -24,12 +25,12 @@ class TrackingController
 public:
   TrackingController(MotorDrive &motors,
                      DualServoController &servos,
-                     LineSensor5 &lineSensor,
+                     LineSensor4 &lineSensor,
                      UltrasonicSensor &ultrasonic,
                      int basePwm,
                      int sharpOuterPwm);
 
-  void update(const LineSensor5Data &line, uint32_t now);
+  void update(const LineSensor4Data &line, uint32_t now);
   void handleDebugControlCommand(char command, uint32_t now, uint8_t debugMode);
 
   TrackingState state() const { return state_; }
@@ -58,22 +59,46 @@ private:
   struct CrossLineState
   {
     uint32_t hitHistory = 0;
+    uint8_t recentMasks[CROSS_MERGE_WINDOW_FRAMES] = {};
+    uint8_t recentMaskIndex = 0;
     bool armed = false;
     bool hasConfirmed = false;
     uint32_t cooldownFollowMs = 0;
     uint32_t lastFollowTickAt = 0;
     bool clearPending = false;
     uint32_t clearStartedAt = 0;
+    bool exitGuardActive = false;
+    uint32_t exitGuardUntil = 0;
+
+    void clearDetectionHistory()
+    {
+      hitHistory = 0;
+      for (uint8_t i = 0; i < CROSS_MERGE_WINDOW_FRAMES; ++i)
+        recentMasks[i] = 0;
+      recentMaskIndex = 0;
+    }
+
+    uint8_t pushAndMergeMask(uint8_t mask)
+    {
+      recentMasks[recentMaskIndex] = mask;
+      recentMaskIndex = static_cast<uint8_t>((recentMaskIndex + 1U) % CROSS_MERGE_WINDOW_FRAMES);
+      uint8_t merged = 0;
+      for (uint8_t i = 0; i < CROSS_MERGE_WINDOW_FRAMES; ++i)
+        merged |= recentMasks[i];
+      return merged;
+    }
 
     void reset()
     {
-      hitHistory = 0;
+      clearDetectionHistory();
       armed = false;
       hasConfirmed = false;
       cooldownFollowMs = 0;
       lastFollowTickAt = 0;
       clearPending = false;
       clearStartedAt = 0;
+      exitGuardActive = false;
+      exitGuardUntil = 0;
     }
   };
 
@@ -108,6 +133,8 @@ private:
     uint32_t phaseStartedAt = 0;
     uint8_t backCount = 0;
     bool backedUpDuringSearch = false;
+    uint32_t backedUpAt = 0;
+    bool shortFirstSweep = false;
 
     void reset()
     {
@@ -120,6 +147,8 @@ private:
       phaseStartedAt = 0;
       backCount = 0;
       backedUpDuringSearch = false;
+      backedUpAt = 0;
+      shortFirstSweep = false;
     }
   };
 
@@ -152,18 +181,20 @@ private:
   };
 
   // 各状态处理函数
-  void stepFollowing(const LineSensor5Data &line, bool crossDetected, bool ordinary, uint32_t now);
+  void stepFollowing(const LineSensor4Data &line, bool crossDetected, bool ordinary, uint32_t now);
   void stepCrossStop(uint32_t now);
   void runPausePointSequence(uint32_t elapsed, bool skipPitchUpAfterPoint4);
   void stepWaitClaw(uint32_t now);
-  void stepScanFollow(const LineSensor5Data &line, uint32_t now);
+  void stepScanFollow(const LineSensor4Data &line, uint32_t now);
   void stepPlaceTurn(uint32_t now);
-  void stepSearch(const LineSensor5Data &line, bool ordinary, uint32_t now);
+  void stepSearch(const LineSensor4Data &line, bool ordinary, uint32_t now);
 
   // 运动与状态转换辅助
   void followLine(float position, uint32_t now, int basePwm);
+  void driveBlindMidTurn(int direction);
+  void driveSharpTurn(int direction);
   void driveThroughCross();
-  void enterSearch(uint32_t now);
+  void enterSearch(uint32_t now, bool fromBlindTurn = false);
   void startScanFollow(uint32_t now);
   void startFinalGrip(uint32_t now);
   void resetDebugControl(uint32_t now, uint8_t debugMode);
@@ -174,7 +205,7 @@ private:
 
   MotorDrive &motors_;
   DualServoController &servos_;
-  LineSensor5 &lineSensor_;
+  LineSensor4 &lineSensor_;
   UltrasonicSensor &ultrasonic_;
   int basePwm_;
   int sharpOuterPwm_;

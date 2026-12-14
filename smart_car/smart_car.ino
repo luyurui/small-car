@@ -1,11 +1,11 @@
-#define CAR_ID a22
+#define CAR_ID c5
 #include "car_configs.h"
 #include <Arduino.h>
 #include "app_config.h"
 #include "calibration_cli.h"
 #include "claw.h"
 #include "dual_servo.h"
-#include "line_sensor5.h"
+#include "line_sensor4.h"
 #include "motor_drive.h"
 #include "tracking_controller.h"
 #include "ultrasonic.h"
@@ -14,7 +14,7 @@
 // 调试模式：烧录前只改这一个数
 //   0 = 正常循迹
 //   1 = 开环直行测试：不读传感器，两轮固定 PWM 一直前进。
-//   3 = 五路 DO 数字检测 + 夹爪反馈：电机停止，每 100 ms 输出数字电平与 MASK。
+//   3 = 四路 DO 数字检测 + 夹爪反馈：电机停止，每 100 ms 输出数字电平与 MASK。
 //   4 = 夹爪直接角度标定（D12，标准 0~180°）：电机停止，波特率 115200。
 //   5 = 串口启停：j 开始/放弃循迹控制；k 进入/退出第五点抓取。
 //   6 = 180度双舵机标定与直接角度控制：电机停止，波特率 115200。
@@ -56,8 +56,8 @@ const MotorDriveConfig motorConfig = {
     LEFT_PWM_TRIM,
     RIGHT_PWM_TRIM};
 
-const LineSensor5Config lineSensorConfig = {
-    {PIN_LINE_LL, PIN_LINE_L, PIN_LINE_M, PIN_LINE_R, PIN_LINE_RR},
+const LineSensor4Config lineSensorConfig = {
+    {PIN_LINE_L2, PIN_LINE_L1, PIN_LINE_R1, PIN_LINE_R2},
     LINE_ANALOG_INPUT,
     LINE_BLACK_IS_HIGH,
     LINE_BLACK_THRESHOLD};
@@ -78,7 +78,7 @@ const DualServoConfig initialDualServoConfig = {
     ACTIVE_CAR.s2Down};
 
 MotorDrive motors(motorConfig);
-LineSensor5 lineSensor(lineSensorConfig);
+LineSensor4 lineSensor(lineSensorConfig);
 UltrasonicSensor ultrasonic(ultrasonicConfig);
 DualServoController dualServos(PIN_SERVO1, ACTIVE_CAR.pinServo2,
                                ACTIVE_CAR.boardType, initialDualServoConfig);
@@ -94,21 +94,19 @@ void paceLoop(uint32_t loopStartedAt)
     delay(CONTROL_PERIOD_MS - elapsed);
 }
 
-void printAdc(const int raw[LINE_SENSOR5_COUNT])
+void printAdc(const int raw[LINE_SENSOR4_COUNT])
 {
-  Serial.print(F("LL:"));
+  Serial.print(F("L2:"));
   Serial.print(raw[0]);
-  Serial.print(F("\tL:"));
+  Serial.print(F("\tL1:"));
   Serial.print(raw[1]);
-  Serial.print(F("\tM:"));
+  Serial.print(F("\tR1:"));
   Serial.print(raw[2]);
-  Serial.print(F("\tR:"));
+  Serial.print(F("\tR2:"));
   Serial.print(raw[3]);
-  Serial.print(F("\tRR:"));
-  Serial.print(raw[4]);
 }
 
-void reportControl(const LineSensor5Data &line)
+void reportControl(const LineSensor4Data &line)
 {
   printAdc(line.raw);
   Serial.print(F("\tMASK:"));
@@ -143,9 +141,9 @@ void runMode3()
   {
     lastAdcReportAt = now;
 
-    int raw[LINE_SENSOR5_COUNT];
+    int raw[LINE_SENSOR4_COUNT];
     uint8_t mask = 0;
-    for (uint8_t i = 0; i < LINE_SENSOR5_COUNT; ++i)
+    for (uint8_t i = 0; i < LINE_SENSOR4_COUNT; ++i)
     {
       raw[i] = digitalRead(lineSensorConfig.pins[i]);
       const bool black = LINE_BLACK_IS_HIGH ? (raw[i] == HIGH) : (raw[i] == LOW);
@@ -191,7 +189,7 @@ void runTrackingTick(bool updatePeripherals)
     dualServos.update(millis());
     ultrasonic.update(millis());
   }
-  const LineSensor5Data line = lineSensor.read();
+  const LineSensor4Data line = lineSensor.read();
   const uint32_t now = millis();
   tracker.update(line, now);
 
@@ -277,7 +275,7 @@ void setup()
     Serial.println(F("系统启动（调试模式1：开环直行，不读传感器）..."));
     break;
   case 3:
-    Serial.println(F("系统启动（模式3：五路 DO 数字电平 + 夹爪反馈，115200；不控制舵机）..."));
+    Serial.println(F("系统启动（模式3：四路 DO 数字电平 + 夹爪反馈，115200；不控制舵机）..."));
     break;
   case 4:
     Serial.println(F("系统启动（模式4：夹爪直接角度标定，D12 标准 0~180°，波特率 115200）"));
@@ -291,7 +289,7 @@ void setup()
     calCli.beginDualServoMode();
     break;
   default:
-    Serial.println(F("系统启动（五路 DO 数字循迹，115200；MASK bit0..4=LL,L,M,R,RR；PWM 正值前进、负值后退）..."));
+    Serial.println(F("系统启动（四路 DO 数字循迹，115200；MASK bit0..3=L2,L1,R1,R2；PWM 正值前进、负值后退）..."));
     break;
   }
 
