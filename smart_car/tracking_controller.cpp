@@ -6,6 +6,9 @@
 
 namespace
 {
+constexpr uint8_t LINE_SENSOR4_OUTER_MASK = 0x09; // 外左 L2 (bit0) | 外右 R2 (bit3)
+constexpr uint8_t LINE_SENSOR4_INNER_MASK = 0x06; // 内左 L1 (bit1) | 内右 R1 (bit2)
+
 struct LineMaskInfo
 {
   uint8_t blackCount;
@@ -17,7 +20,7 @@ LineMaskInfo analyzeMask(uint8_t mask)
   LineMaskInfo info = {0, -1};
   int8_t lowest = -1;
   int8_t highest = -1;
-  for (uint8_t i = 0; i < LINE_SENSOR5_COUNT; ++i)
+  for (uint8_t i = 0; i < LINE_SENSOR4_COUNT; ++i)
   {
     if (((mask >> i) & 1U) == 0)
       continue;
@@ -39,6 +42,14 @@ bool isCrossLine(uint8_t mask)
   return info.blackCount >= 2 && info.span >= 2;
 }
 
+bool isMergedCrossLine(uint8_t mergedMask)
+{
+  // 短窗口内左右外侧均扫到黑线且累计 ≥3 路见黑：用于捕获弯道斜切横线，不会误判普通弯道
+  if ((mergedMask & LINE_SENSOR4_OUTER_MASK) != LINE_SENSOR4_OUTER_MASK)
+    return false;
+  return analyzeMask(mergedMask).blackCount >= CROSS_LINE_MIN_BLACK_COUNT;
+}
+
 uint8_t popCount32(uint32_t value)
 {
   uint8_t count = 0;
@@ -55,14 +66,23 @@ float limitFloat(float value, float low, float high)
   return value < low ? low : (value > high ? high : value);
 }
 
-bool isOrdinaryLine(const LineSensor5Data &line)
+int clampForwardWheel(float value)
+{
+  // 低于停转阈值直接归零，避免被 MOTOR_MIN_PWM 硬拉到 40 导致弯道内轮推车、拐不过弯
+  if (value < FOLLOW_INNER_STOP_PWM)
+    return 0;
+  return static_cast<int>(lroundf(limitFloat(value, MOTOR_MIN_PWM, DRIVE_MAX_PWM)));
+}
+
+bool isOrdinaryLine(const LineSensor4Data &line)
 {
   uint8_t mask = line.digitalMask;
-  if (!line.lineDetected || line.signalSum == 0 || mask == 0 || mask > 0x1F)
+  if (!line.lineDetected || line.signalSum == 0 || mask == 0 || mask > LINE_SENSOR4_ALL_BLACK)
     return false;
   while ((mask & 1U) == 0)
     mask >>= 1;
-  return mask == 1 || mask == 3 || mask == 7;
+  // 四路下仅单路或相邻双路为普通线（0001/0010/0100/1000/0110/0011/1100），与 isCrossLine 严格互斥
+  return mask == 1 || mask == 3;
 }
 } // namespace
 
@@ -83,7 +103,7 @@ const __FlashStringHelper *trackingStateName(TrackingState state)
 
 TrackingController::TrackingController(MotorDrive &motors,
                                        DualServoController &servos,
-                                       LineSensor5 &lineSensor,
+                                       LineSensor4 &lineSensor,
                                        UltrasonicSensor &ultrasonic,
                                        int basePwm,
                                        int sharpOuterPwm)
@@ -127,10 +147,7 @@ void TrackingController::followLine(float position, uint32_t now, int basePwm)
   {
     steering_.ready = false;
     steering_.filteredPositionRate = 0.0f;
-    if (steering_.sharpDirection < 0)
-      motors_.setDrive(0, sharpOuterPwm_);
-    else
-      motors_.setDrive(sharpOuterPwm_, 0);
+    driveSharpTurn(steering_.sharpDirection);
     return;
   }
 
@@ -152,11 +169,27 @@ void TrackingController::followLine(float position, uint32_t now, int basePwm)
                                     -MAX_STEERING_PWM, MAX_STEERING_PWM);
   const float base = basePwm - CURVE_REDUCTION_PWM * magnitude;
 
-  const int left = static_cast<int>(lroundf(limitFloat(base + steering,
-                                                       MOTOR_MIN_PWM, DRIVE_MAX_PWM)));
-  const int right = static_cast<int>(lroundf(limitFloat(base - steering,
-                                                        MOTOR_MIN_PWM, DRIVE_MAX_PWM)));
+  const int left = clampForwardWheel(base + steering);
+  const int right = clampForwardWheel(base - steering);
   motors_.setDrive(left, right);
+}
+
+void TrackingController::driveBlindMidTurn(int direction)
+{
+  // 内侧探头(L1/R1)滑入盲区时的中档单轮转向(内轮停转不反转)，参考 app_track MID 档避免甩过头
+  if (direction < 0)
+    motors_.setDrive(0, sharpOuterPwm_);
+  else
+    motors_.setDrive(sharpOuterPwm_, 0);
+}
+
+void TrackingController::driveSharpTurn(int direction)
+{
+  // D6/D9/D10/D11 四路全硬件 PWM：外侧急转采用近原地对称反转(-65/+80)，减小前进过冲
+  if (direction < 0)
+    motors_.setDrive(SHARP_INNER_PWM, sharpOuterPwm_);
+  else
+    motors_.setDrive(sharpOuterPwm_, SHARP_INNER_PWM);
 }
 
 void TrackingController::driveThroughCross()
@@ -164,13 +197,15 @@ void TrackingController::driveThroughCross()
   motors_.setDrive(CROSS_PASS_PWM, CROSS_PASS_PWM);
 }
 
-void TrackingController::enterSearch(uint32_t now)
+void TrackingController::enterSearch(uint32_t now, bool fromBlindTurn)
 {
   state_ = TrackingState::Search;
   stateStartedAt_ = now;
   search_.sweepStartedAt = now;
   search_.confirmStartedAt = 0;
+  search_.shortFirstSweep = fromBlindTurn;
   cross_.clearPending = false;
+  cross_.clearDetectionHistory();
   cross_.lastFollowTickAt = 0;
 
   if (search_.lastKnownPosition < -POSITION_DEADBAND)
@@ -296,7 +331,7 @@ void TrackingController::handleDebugControlCommand(char command, uint32_t now, u
     Serial.println(F("CONTROL following on, count=0"));
 }
 
-void TrackingController::update(const LineSensor5Data &line, uint32_t now)
+void TrackingController::update(const LineSensor4Data &line, uint32_t now)
 {
   const bool crossDetected = isCrossLine(line.digitalMask);
   const bool ordinary = isOrdinaryLine(line);
@@ -330,17 +365,24 @@ void TrackingController::update(const LineSensor5Data &line, uint32_t now)
   }
 }
 
-void TrackingController::stepFollowing(const LineSensor5Data &line,
+void TrackingController::stepFollowing(const LineSensor4Data &line,
                                        bool crossDetected,
                                        bool ordinary,
                                        uint32_t now)
 {
   const bool anyLine = line.lineDetected;
+  if (cross_.exitGuardActive &&
+      static_cast<int32_t>(now - cross_.exitGuardUntil) >= 0)
+  {
+    cross_.exitGuardActive = false;
+  }
+  const bool movingOnTrack = anyLine || cross_.exitGuardActive ||
+                             fabsf(line.position) > POSITION_DEADBAND;
   updateUltrasonicGuard(ultrasonic_.data());
 
   if (cross_.hasConfirmed && cross_.cooldownFollowMs < CROSS_LINE_COOLDOWN_MS)
   {
-    if (anyLine)
+    if (movingOnTrack)
     {
       if (cross_.lastFollowTickAt != 0)
       {
@@ -356,6 +398,35 @@ void TrackingController::stepFollowing(const LineSensor5Data &line,
     }
   }
 
+  // 出横线护航窗口：屏蔽外侧 L2/R2，防止离开停车点时外探头扫到横线侧翼引发急转甩尾
+  if (cross_.exitGuardActive)
+  {
+    lastLineSeenAt_ = now;
+    const uint8_t innerMask = line.digitalMask & LINE_SENSOR4_INNER_MASK;
+    if (innerMask == LINE_SENSOR4_INNER_MASK)
+    {
+      lineSensor_.setLastPosition(0.0f);
+      followLine(0.0f, now, basePwm_);
+    }
+    else if (innerMask == 0x02)
+    {
+      lineSensor_.setLastPosition(-0.5f);
+      followLine(-0.5f, now, basePwm_);
+    }
+    else if (innerMask == 0x04)
+    {
+      lineSensor_.setLastPosition(0.5f);
+      followLine(0.5f, now, basePwm_);
+    }
+    else
+    {
+      // 仅外侧探头压在横线侧翼上或短暂全白：清除外侧污染并直行脱离横线
+      lineSensor_.setLastPosition(0.0f);
+      driveThroughCross();
+    }
+    return;
+  }
+
   const bool crossCoolingDown = cross_.hasConfirmed &&
                                 cross_.cooldownFollowMs < CROSS_LINE_COOLDOWN_MS;
   if (crossCoolingDown)
@@ -364,7 +435,11 @@ void TrackingController::stepFollowing(const LineSensor5Data &line,
     cross_.clearPending = false;
   }
 
-  if (!crossCoolingDown && !cross_.armed && ordinary && !crossDetected)
+  if (crossCoolingDown || cross_.armed || crossDetected)
+  {
+    cross_.clearPending = false;
+  }
+  else if (ordinary)
   {
     if (!cross_.clearPending)
     {
@@ -375,27 +450,34 @@ void TrackingController::stepFollowing(const LineSensor5Data &line,
     {
       cross_.armed = true;
       cross_.clearPending = false;
-      cross_.hitHistory = 0;
+      cross_.clearDetectionHistory();
     }
   }
-  else
-  {
-    cross_.clearPending = false;
-  }
+  // 短暂全白盲区(0000)且未见横线时不重置 clearPending，防止打断横线重武装
 
   if (ordinary && !crossDetected)
-    search_.lastKnownPosition = line.position;
+    search_.lastKnownPosition = line.position * STEERING_SIGN;
+
+  if (search_.backedUpDuringSearch &&
+      now - search_.backedUpAt >= BACKUP_CROSS_IGNORE_MS)
+  {
+    search_.backedUpDuringSearch = false;
+  }
 
   if (cross_.armed)
   {
-    cross_.hitHistory = ((cross_.hitHistory << 1) | (crossDetected ? 1UL : 0UL)) &
+    const uint8_t mergedMask = cross_.pushAndMergeMask(line.digitalMask);
+    const bool mergedCrossDetected = isMergedCrossLine(mergedMask);
+    const bool crossHit = crossDetected || mergedCrossDetected;
+
+    cross_.hitHistory = ((cross_.hitHistory << 1) | (crossHit ? 1UL : 0UL)) &
                         CROSS_HIT_WINDOW_MASK;
 
     if (popCount32(cross_.hitHistory) >= CROSS_HIT_REQUIRED_FRAMES)
     {
       cross_.armed = false;
       cross_.clearPending = false;
-      cross_.hitHistory = 0;
+      cross_.clearDetectionHistory();
 
       if (search_.backedUpDuringSearch)
       {
@@ -415,7 +497,7 @@ void TrackingController::stepFollowing(const LineSensor5Data &line,
       Serial.print(F("PAUSE_POINT_CONFIRMED count="));
       Serial.print(pausePointCount_);
       Serial.print(F(" MASK="));
-      Serial.println(line.digitalMask, HEX);
+      Serial.println(mergedCrossDetected && !crossDetected ? mergedMask : line.digitalMask, HEX);
       state_ = TrackingState::CrossStop;
       stateStartedAt_ = now;
       pause_.reset();
@@ -424,7 +506,7 @@ void TrackingController::stepFollowing(const LineSensor5Data &line,
       return;
     }
 
-    if (crossDetected)
+    if (crossHit)
     {
       driveThroughCross();
       return;
@@ -432,7 +514,14 @@ void TrackingController::stepFollowing(const LineSensor5Data &line,
   }
   else
   {
-    cross_.hitHistory = 0;
+    cross_.clearDetectionHistory();
+  }
+
+  if (crossDetected)
+  {
+    // 即使在冷却/未武装期间压到横线，也直行通过，避免非对称横线掩码干扰转向
+    driveThroughCross();
+    return;
   }
 
   if (anyLine)
@@ -441,10 +530,33 @@ void TrackingController::stepFollowing(const LineSensor5Data &line,
     return;
   }
 
-  if (now - lastLineSeenAt_ >= LOST_CONFIRM_MS)
-    enterSearch(now);
+  const bool offCenter = fabsf(line.position) > POSITION_DEADBAND;
+  const unsigned long lostTimeoutMs = offCenter ? LOST_CONFIRM_MS : CENTER_LOST_CONFIRM_MS;
+
+  if (now - lastLineSeenAt_ >= lostTimeoutMs)
+  {
+    enterSearch(now, offCenter);
+  }
+  else if (offCenter)
+  {
+    // 盲区分级（参考 app_track）：内侧进盲区用中档单轮(0/+outer)防过冲；外侧丢线用近原地急转(-65/+outer)
+    const float signedPos = line.position * STEERING_SIGN;
+    const float magnitude = fabsf(signedPos);
+    const int dir = signedPos < 0.0f ? -1 : 1;
+    search_.lastTrackingDirection = dir;
+    search_.lastKnownPosition = signedPos;
+    steering_.ready = false;
+    steering_.filteredPositionRate = 0.0f;
+    if (magnitude >= SHARP_ENTER_POSITION)
+      driveSharpTurn(dir);
+    else
+      driveBlindMidTurn(dir);
+  }
   else
+  {
+    // 居中突发全白：停车等待确认，超时再进入 Search
     motors_.stop();
+  }
 }
 
 void TrackingController::runPausePointSequence(uint32_t elapsed, bool skipPitchUpAfterPoint4)
@@ -568,11 +680,18 @@ void TrackingController::stepCrossStop(uint32_t now)
 
     state_ = TrackingState::Following;
     stateStartedAt_ = now;
+    lastLineSeenAt_ = now;
     cross_.cooldownFollowMs = 0;
     cross_.lastFollowTickAt = now;
     cross_.armed = false;
     cross_.clearPending = false;
+    cross_.clearDetectionHistory();
+    cross_.exitGuardActive = true;
+    cross_.exitGuardUntil = now + CROSS_EXIT_IGNORE_OUTER_MS;
     search_.backedUpDuringSearch = false;
+    search_.backedUpAt = 0;
+    search_.lastKnownPosition = 0.0f;
+    lineSensor_.setLastPosition(0.0f);
     steering_.reset();
   }
 }
@@ -601,12 +720,15 @@ void TrackingController::stepWaitClaw(uint32_t now)
   }
 }
 
-void TrackingController::stepScanFollow(const LineSensor5Data &line, uint32_t now)
+void TrackingController::stepScanFollow(const LineSensor4Data &line, uint32_t now)
 {
   evaluateUltrasonicGripAssist(ultrasonic_.data());
   if (now - grab_.moveStartedAt < SCAN_FOLLOW_MS && line.lineDetected)
   {
-    followLine(line.position, now, basePwm_);
+    if (isCrossLine(line.digitalMask))
+      driveThroughCross();
+    else
+      followLine(line.position, now, basePwm_);
     return;
   }
   motors_.stop();
@@ -637,9 +759,11 @@ void TrackingController::stepPlaceTurn(uint32_t now)
   stateStartedAt_ = now;
 }
 
-void TrackingController::stepSearch(const LineSensor5Data &line, bool ordinary, uint32_t now)
+void TrackingController::stepSearch(const LineSensor4Data &line, bool ordinary, uint32_t now)
 {
-  if (ordinary)
+  // 需内侧探头(L1/R1)扫到普通线才退出 Search；外侧探头先碰到线时继续原地转正，防止刚退出又掉进盲区
+  const bool innerLocked = ordinary && (line.digitalMask & LINE_SENSOR4_INNER_MASK) != 0;
+  if (innerLocked)
   {
     if (search_.confirmStartedAt == 0)
     {
@@ -654,10 +778,14 @@ void TrackingController::stepSearch(const LineSensor5Data &line, bool ordinary, 
       cross_.lastFollowTickAt = now;
       cross_.armed = false;
       cross_.clearPending = false;
+      cross_.clearDetectionHistory();
       search_.confirmStartedAt = 0;
       search_.phase = 0;
       search_.backCount = 0;
-      // 保留 backedUpDuringSearch 留给回到 Following 后的下一次横线判断使用
+      search_.shortFirstSweep = false;
+      // 保留 backedUpDuringSearch，并从恢复循迹时刻开始计 BACKUP_CROSS_IGNORE_MS 有效期
+      if (search_.backedUpDuringSearch)
+        search_.backedUpAt = now;
       steering_.reset();
       followLine(line.position, now, basePwm_);
       return;
@@ -671,9 +799,10 @@ void TrackingController::stepSearch(const LineSensor5Data &line, bool ordinary, 
   {
     if (line.lineDetected && line.signalSum > 0)
     {
+      const float signedPosition = line.position * STEERING_SIGN;
       int dir;
-      if (fabsf(line.position) > POSITION_DEADBAND)
-        dir = (line.position < 0.0f) ? -1 : +1;
+      if (fabsf(signedPosition) > POSITION_DEADBAND)
+        dir = (signedPosition < 0.0f) ? -1 : +1;
       else
         dir = search_.direction;
 
@@ -689,11 +818,14 @@ void TrackingController::stepSearch(const LineSensor5Data &line, bool ordinary, 
 
     const uint32_t elapsed = now - stateStartedAt_;
     const int pwm = (elapsed > SEARCH_SLOWDOWN_MS) ? SEARCH_SLOW_PWM : SEARCH_SWEEP_PWM;
+    const unsigned long sweepDuration =
+        search_.shortFirstSweep ? SEARCH_FIRST_SWEEP_MS : SEARCH_SWEEP_MS;
 
-    if (now - search_.sweepStartedAt >= SEARCH_SWEEP_MS)
+    if (now - search_.sweepStartedAt >= sweepDuration)
     {
       search_.sweepStartedAt = now;
       search_.direction = -search_.direction;
+      search_.shortFirstSweep = false;
     }
     motors_.setDrive(search_.direction * pwm, -search_.direction * pwm);
 
@@ -701,6 +833,7 @@ void TrackingController::stepSearch(const LineSensor5Data &line, bool ordinary, 
     {
       search_.phase = 1;
       search_.backedUpDuringSearch = true;
+      search_.backedUpAt = now;
       search_.phaseStartedAt = now;
       motors_.stop();
     }
@@ -709,6 +842,7 @@ void TrackingController::stepSearch(const LineSensor5Data &line, bool ordinary, 
 
   // search_.phase == 1（后退搜索阶段）
   search_.backedUpDuringSearch = true;
+  search_.backedUpAt = now;
 
   if (line.lineDetected && line.signalSum > 0)
   {

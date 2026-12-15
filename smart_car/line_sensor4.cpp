@@ -1,4 +1,4 @@
-#include "line_sensor5.h"
+#include "line_sensor4.h"
 
 #include <math.h>
 
@@ -6,7 +6,8 @@ namespace
 {
 constexpr uint16_t NORMALIZED_MAX = 1000;
 constexpr int ADC_MAX = 1023;
-const int8_t POSITION_WEIGHTS[LINE_SENSOR5_COUNT] = {-2, -1, 0, 1, 2};
+// 适配「中窄外宽」四路探头分布：外左(-2.0)、内左(-0.5)、内右(+0.5)、外右(+2.0)。
+const float POSITION_WEIGHTS[LINE_SENSOR4_COUNT] = {-2.0f, -0.5f, 0.5f, 2.0f};
 
 uint16_t normalizeSample(int raw, int white, int black)
 {
@@ -22,29 +23,34 @@ uint16_t normalizeSample(int raw, int white, int black)
 }
 }
 
-LineSensor5::LineSensor5(const LineSensor5Config &config)
+LineSensor4::LineSensor4(const LineSensor4Config &config)
     : config_(config), lastPosition_(0.0f)
 {
-  for (uint8_t i = 0; i < LINE_SENSOR5_COUNT; ++i)
+  for (uint8_t i = 0; i < LINE_SENSOR4_COUNT; ++i)
   {
     whiteLevel_[i] = config_.blackThreshold;
     blackLevel_[i] = config_.blackIsHigh ? ADC_MAX : 0;
   }
 }
 
-void LineSensor5::begin()
+void LineSensor4::begin()
 {
   lastPosition_ = 0.0f;
-  for (uint8_t i = 0; i < LINE_SENSOR5_COUNT; ++i)
+  for (uint8_t i = 0; i < LINE_SENSOR4_COUNT; ++i)
     pinMode(config_.pins[i], INPUT);
 }
 
-LineSensor5Data LineSensor5::read()
+void LineSensor4::setLastPosition(float position)
 {
-  LineSensor5Data data = {};
+  lastPosition_ = position;
+}
+
+LineSensor4Data LineSensor4::read()
+{
+  LineSensor4Data data = {};
   float weightedSum = 0.0f;
 
-  for (uint8_t i = 0; i < LINE_SENSOR5_COUNT; ++i)
+  for (uint8_t i = 0; i < LINE_SENSOR4_COUNT; ++i)
   {
     bool black;
     if (config_.analogInput)
@@ -74,19 +80,19 @@ LineSensor5Data LineSensor5::read()
   return data;
 }
 
-bool LineSensor5::setCalibration(const int white[LINE_SENSOR5_COUNT],
-                                 const int black[LINE_SENSOR5_COUNT])
+bool LineSensor4::setCalibration(const int white[LINE_SENSOR4_COUNT],
+                                 const int black[LINE_SENSOR4_COUNT])
 {
   if (white == nullptr || black == nullptr)
     return false;
   // 先验证全部通道，避免失败时只更新部分标定。
-  for (uint8_t i = 0; i < LINE_SENSOR5_COUNT; ++i)
+  for (uint8_t i = 0; i < LINE_SENSOR4_COUNT; ++i)
   {
     if (white[i] < 0 || white[i] > ADC_MAX || black[i] < 0 || black[i] > ADC_MAX ||
         white[i] == black[i])
       return false;
   }
-  for (uint8_t i = 0; i < LINE_SENSOR5_COUNT; ++i)
+  for (uint8_t i = 0; i < LINE_SENSOR4_COUNT; ++i)
   {
     whiteLevel_[i] = white[i];
     blackLevel_[i] = black[i];
