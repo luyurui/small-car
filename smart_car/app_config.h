@@ -96,10 +96,10 @@ constexpr unsigned long PAUSE_GRIP_HOLD_MS = 600;
 // 丢线 / 摆头 / 后退搜索参数
 constexpr unsigned long LOST_CONFIRM_MS = 300;        // 盲区延续超时（参考 app_track 300ms），避免单向过转导致背对赛道
 constexpr unsigned long CENTER_LOST_CONFIRM_MS = 200; // 居中突发全白时的停车确认时长
-constexpr int SEARCH_TURN_PWM = 65;                   // Search 发现外侧线后对称原地差速对准中心 PWM（D6/D9/D10/D11 全硬件 PWM）
-constexpr int SEARCH_SWEEP_PWM = 70;                  // Search 对称原地差速摆头 PWM
+constexpr int SEARCH_TURN_PWM = 85;                   // Search 发现外侧线后对称原地差速对准中心 PWM（D6/D9/D10/D11 全硬件 PWM）
+constexpr int SEARCH_SWEEP_PWM = 85;                  // Search 对称原地差速摆头 PWM
 constexpr unsigned long SEARCH_FIRST_SWEEP_MS = 150;  // 刚经历盲区单向转进 Search 时，首段同向只短补扫 150ms 即反扫另一侧
-constexpr unsigned long SEARCH_SWEEP_MS = 500;        // 常规单向摆头周期（足够覆盖反 S 弯回扫）
+constexpr unsigned long SEARCH_SWEEP_MS = 800;        // 常规单向摆头周期（足够覆盖反 S 弯回扫）
 constexpr unsigned long SEARCH_CONFIRM_MS = 50;
 constexpr unsigned long SEARCH_SLOWDOWN_MS = 5000;
 constexpr int SEARCH_SLOW_PWM = 60;
