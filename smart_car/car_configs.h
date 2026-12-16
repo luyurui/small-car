@@ -32,8 +32,8 @@
 #define CAR_CFG_A10  CAR_CFG_DEFAULT
 #define CAR_CFG_A11  CAR_CFG_DEFAULT
 #define CAR_CFG_A12  CAR_DEF( 80, 50, 120,   150, 70,   170.0f, 100.0f,   1,   65, 80 )
-#define CAR_CFG_A13  CAR_CFG_DEFAULT
-#define CAR_CFG_A14  CAR_CFG_DEFAULT
+#define CAR_CFG_A13  CAR_DEF( 80, 60, 110,   130, 80,   0.0f, 100.0f,   2,   65, 80 )
+#define CAR_CFG_A14  CAR_DEF( 100, 70, 130,   80, 130,   0.0f, 100.0f,   1,   65, 80 )
 #define CAR_CFG_A15  CAR_CFG_DEFAULT
 #define CAR_CFG_A16  CAR_CFG_DEFAULT
 #define CAR_CFG_A17  CAR_CFG_DEFAULT
@@ -45,7 +45,7 @@
 #define CAR_CFG_A23  CAR_DEF( 110, 80, 150,   50, 0,   180.0f, 100.0f,   2,   65, 80 )
 #define CAR_CFG_A24  CAR_DEF( 85, 120, 50,   120, 70,   0.0f, 100.0f,   2,   65, 80 )
 #define CAR_CFG_A25  CAR_DEF( 90, 50, 130,   150, 80,   0.0f, 100.0f,   1,   65, 80 )
-#define CAR_CFG_A26  CAR_CFG_DEFAULT
+#define CAR_CFG_A26  CAR_DEF( 30, 0, 60,   140, 100,   80.0f, 110.0f,   1,   65, 80 )
 #define CAR_CFG_A27  CAR_CFG_DEFAULT
 #define CAR_CFG_A28  CAR_CFG_DEFAULT
 #define CAR_CFG_A29  CAR_CFG_DEFAULT
@@ -60,7 +60,7 @@
 #define CAR_CFG_B6   CAR_CFG_DEFAULT
 #define CAR_CFG_B7   CAR_CFG_DEFAULT
 #define CAR_CFG_B8   CAR_CFG_DEFAULT
-#define CAR_CFG_B9   CAR_CFG_DEFAULT
+#define CAR_CFG_B9   CAR_DEF( 140, 60, 180,   130, 150,   50.0f, 100.0f,   1,   65, 80 )
 #define CAR_CFG_B10  CAR_DEF( 90, 50, 130,   150, 90,   60.0f, 100.0f,   1,   65, 80 )
 #define CAR_CFG_B11  CAR_DEF( 100, 130, 60,   0, 40,   0.0f, 50.0f,   2,   65, 80 )
 #define CAR_CFG_B12  CAR_DEF( 80, 40, 110,   150, 100,   150.0f, 180.0f,   1,   65, 80 )
@@ -80,7 +80,7 @@
 #define CAR_CFG_B26  CAR_CFG_DEFAULT
 #define CAR_CFG_B27  CAR_CFG_DEFAULT
 #define CAR_CFG_B28  CAR_CFG_DEFAULT
-#define CAR_CFG_B29  CAR_CFG_DEFAULT
+#define CAR_CFG_B29  CAR_DEF( 40, 0, 80,   70, 90,   80.0f, 110.0f,   2,   65, 80 )
 #define CAR_CFG_B30  CAR_DEF( 100, 70, 130,   60, 80,   70.0f, 100.0f,   1,   65, 80 )
 
 // ======================== C 组 (c1 ~ c30) ========================
@@ -123,7 +123,7 @@
 #define CAR_CFG_D5   CAR_DEF( 60, 40, 80,   60, 90,   90.0f, 120.0f,   1,   65, 80 )
 #define CAR_CFG_D6   CAR_CFG_DEFAULT
 #define CAR_CFG_D7   CAR_CFG_DEFAULT
-#define CAR_CFG_D8   CAR_DEF( 90, 120, 50,   40, 75,   90.0f, 120.0f,   2,   65, 80 )
+#define CAR_CFG_D8   CAR_DEF( 90, 120, 50,   70, 100,   90.0f, 120.0f,   2,   55, 70 )
 #define CAR_CFG_D9   CAR_DEF( 65, 20, 100,   70, 95,   80.0f, 110.0f,   1,   65, 80 )
 #define CAR_CFG_D10  CAR_DEF( 80, 50, 120,   60, 85,   100.0f, 140.0f,   1,   65, 80 )
 #define CAR_CFG_D11  CAR_DEF( 100, 65, 130,   10, 35,   0.0f, 30.0f,   2,   65, 80 )
@@ -141,7 +141,7 @@
 #define CAR_CFG_D23  CAR_CFG_DEFAULT
 #define CAR_CFG_D24  CAR_CFG_DEFAULT
 #define CAR_CFG_D25  CAR_CFG_DEFAULT
-#define CAR_CFG_D26  CAR_CFG_DEFAULT
+#define CAR_CFG_D26  CAR_DEF( 90, 60, 120,   130, 150,   60.0f, 100.0f,   1,   65, 80 )
 #define CAR_CFG_D27  CAR_DEF( 130, 100, 160,   50, 80,   80.0f, 100.0f,   2,   65, 80 )
 #define CAR_CFG_D28  CAR_DEF( 150, 120, 180,   70, 100,   10.0f, 50.0f,   1,   65, 80 )
 #define CAR_CFG_D29  CAR_CFG_DEFAULT
@@ -152,10 +152,10 @@
 #define CAR_CFG_E2   CAR_DEF( 90, 75, 150,   150, 95,   80.0f, 115.0f,   1,   65, 80 )
 #define CAR_CFG_E3   CAR_CFG_DEFAULT
 #define CAR_CFG_E4   CAR_DEF( 80, 45, 120,   150, 80,   80.0f, 110.0f,   1,   65, 80 )
-#define CAR_CFG_E5   CAR_DEF( 80, 50, 120,   160, 100,   80.0f, 110.0f,   1,   65, 80 )
+#define CAR_CFG_E5   CAR_DEF( 80, 50, 120,   160, 100,   90.0f, 140.0f,   1,   65, 80 )
 #define CAR_CFG_E6   CAR_CFG_DEFAULT
 #define CAR_CFG_E7   CAR_DEF( 80, 40, 120,   150, 80,   80.0f, 100.0f,   2,   65, 80 )
-#define CAR_CFG_E8   CAR_DEF( 100, 60, 130,   40, 100,   65.0f, 90.0f,   1,   65, 80 )
+#define CAR_CFG_E8   CAR_DEF( 100, 60, 130,   80, 130,   130.0f, 155.0f,   1,   65, 80 )
 #define CAR_CFG_E9   CAR_CFG_DEFAULT
 #define CAR_CFG_E10  CAR_DEF( 80, 50, 110,   150, 100,   90.0f, 110.0f,   2,   65, 80 )
 #define CAR_CFG_E11  CAR_DEF( 100, 70, 140,   150, 80,   80.0f, 100.0f,   1,   65, 80 )
@@ -164,7 +164,7 @@
 #define CAR_CFG_E14  CAR_CFG_DEFAULT
 #define CAR_CFG_E15  CAR_CFG_DEFAULT
 #define CAR_CFG_E16  CAR_DEF( 90, 120, 60,   50, 10,   80.0f, 100.0f,   2,   75, 90 )
-#define CAR_CFG_E17  CAR_DEF( 85, 50, 130,   150, 90,   70.0f, 90.0f,   2,   75, 105 )
+#define CAR_CFG_E17  CAR_DEF( 85, 50, 130,   150, 90,   60.0f, 100.0f,   2,   55, 70 )
 #define CAR_CFG_E18  CAR_DEF( 85, 120, 50,   30, 65,   80.0f, 110.0f,   1, 65, 80 )
 #define CAR_CFG_E19  CAR_DEF(95, 70, 130,   150, 90,   150.0f, 180.0f,   2,   75, 90 )
 #define CAR_CFG_E20  CAR_DEF( 100, 50, 140,   140, 80,   70.0f, 100.0f,   1,   65, 80 )
