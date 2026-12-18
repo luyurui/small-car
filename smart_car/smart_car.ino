@@ -1,4 +1,4 @@
-#define CAR_ID e24
+#define CAR_ID e27
 #include "car_configs.h"
 #include <Arduino.h>
 #include "app_config.h"
@@ -19,7 +19,7 @@
 //   5 = 串口启停：j 开始/放弃循迹控制；k 进入/退出第五点抓取。
 //   6 = 180度双舵机标定与直接角度控制：电机停止，波特率 115200。
 // ============================================================================
-constexpr uint8_t DEBUG_MODE = 4;
+constexpr uint8_t DEBUG_MODE = 0;
 
 static_assert(ACTIVE_CAR.basePwm >= MOTOR_MIN_PWM && ACTIVE_CAR.basePwm <= DRIVE_MAX_PWM,
               "CAR_DEF 第 9 个参数（基础速度 basePwm）超出有效范围 [MOTOR_MIN_PWM, DRIVE_MAX_PWM]");
