@@ -33,7 +33,7 @@
 #define CAR_CFG_A11  CAR_CFG_DEFAULT
 #define CAR_CFG_A12  CAR_DEF( 80, 50, 120,   150, 70,   170.0f, 100.0f,   2,   90, 110 )
 #define CAR_CFG_A13  CAR_DEF( 80, 60, 110,   130, 80,   0.0f, 100.0f,   2,   65, 80 )
-#define CAR_CFG_A14  CAR_DEF( 100, 70, 130,   80, 130,   0.0f, 100.0f,   1,   65, 80 )
+#define CAR_CFG_A14  CAR_DEF( 100, 70, 130,   130, 70,   0.0f, 100.0f,   1,   65, 80 )
 #define CAR_CFG_A15  CAR_CFG_DEFAULT
 #define CAR_CFG_A16  CAR_CFG_DEFAULT
 #define CAR_CFG_A17  CAR_CFG_DEFAULT
@@ -57,10 +57,10 @@
 #define CAR_CFG_B3   CAR_DEF( 80, 40, 110,   150, 100,   80.0f, 90.0f,   2,   65, 80 )
 #define CAR_CFG_B4   CAR_CFG_DEFAULT
 #define CAR_CFG_B5   CAR_DEF( 80, 50, 120,   150, 100,   80.0f, 140.0f,   1,   65, 80 )
-#define CAR_CFG_B6   CAR_CFG_DEFAULT
+#define CAR_CFG_B6   CAR_DEF( 100, 70, 130,   130, 80,   50.0f, 100.0f,   1,   65, 80 )
 #define CAR_CFG_B7   CAR_CFG_DEFAULT
-#define CAR_CFG_B8   CAR_CFG_DEFAULT
-#define CAR_CFG_B9   CAR_DEF( 140, 60, 180,   130, 150,   50.0f, 100.0f,   1,   65, 80 )
+#define CAR_CFG_B8   CAR_DEF( 90, 60, 130,   140, 100,   50.0f, 120.0f,   1,   65, 80 )
+#define CAR_CFG_B9   CAR_DEF( 130, 80, 160,   150, 90,   50.0f, 100.0f,   2,   65, 80 )
 #define CAR_CFG_B10  CAR_DEF( 90, 50, 130,   150, 90,   60.0f, 100.0f,   1,   65, 80 )
 #define CAR_CFG_B11  CAR_DEF( 100, 130, 60,   0, 40,   0.0f, 50.0f,   2,   65, 80 )
 #define CAR_CFG_B12  CAR_DEF( 80, 40, 110,   150, 100,   150.0f, 180.0f,   1,   55, 70 )
@@ -111,7 +111,7 @@
 #define CAR_CFG_C25  CAR_CFG_DEFAULT
 #define CAR_CFG_C26  CAR_DEF( 110, 70, 130,   150, 80,   60.0f, 150.0f,   1,   75, 90 )
 #define CAR_CFG_C27  CAR_DEF( 100, 70, 130,   150, 80,   70.0f, 100.0f,   1,   75, 90 )
-#define CAR_CFG_C28  CAR_DEF( 100, 60, 120,   130, 150,   20.0f, 100.0f,   1,   65, 80 )
+#define CAR_CFG_C28  CAR_DEF( 140, 100, 170,   160, 100,   60.0f, 150.0f,   1,   65, 80 )
 #define CAR_CFG_C29  CAR_DEF( 70, 100, 30,   20, 90,   10.0f, 140.0f,   2,   75, 80 )
 #define CAR_CFG_C30  CAR_DEF( 140, 60, 180,   130, 150,   0.0f, 120.0f,   2,   65, 80 )
 
