@@ -80,7 +80,7 @@ constexpr unsigned long CROSS_EXIT_IGNORE_OUTER_MS = 140; // 离开停车横线�
 constexpr unsigned long BACKUP_CROSS_IGNORE_MS = 800; // 后退搜索恢复循迹后仅在此窗口内忽略旧横线，防止吞掉下一站
 constexpr unsigned long CROSS_STOP_WAIT_MS = 1500;
 constexpr uint8_t FINAL_PAUSE_POINT = 5;
-constexpr int CROSS_PASS_PWM = 50;
+constexpr int CROSS_PASS_PWM = 80;
 
 // 第 5 个停车点之后的寻物与放块参数
 constexpr unsigned long SCAN_FOLLOW_MS = 500;
